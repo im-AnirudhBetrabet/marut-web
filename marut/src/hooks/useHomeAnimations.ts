@@ -1,0 +1,184 @@
+import { useEffect } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
+
+gsap.registerPlugin(ScrollTrigger)
+
+type Options = {
+  showcaseRef: React.RefObject<HTMLElement | null>
+  lifecycleRef: React.RefObject<HTMLElement | null>
+  onCollectionChange: (index: number) => void
+}
+
+export function useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange }: Options) {
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let lenis: Lenis | undefined
+    let lenisTick: ((time: number) => void) | undefined
+    let mobileLifecycleObserver: IntersectionObserver | undefined
+
+    if (!reduceMotion) {
+      lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
+      lenis.on('scroll', ScrollTrigger.update)
+      lenisTick = (time: number) => lenis?.raf(time * 1000)
+      gsap.ticker.add(lenisTick)
+      gsap.ticker.lagSmoothing(0)
+    }
+
+    const context = gsap.context(() => {
+      if (reduceMotion) return
+      const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      intro.from('.nav-inner', { y: -24, opacity: 0, duration: 0.8 })
+        .from('.hero-kicker', { y: 18, opacity: 0, duration: 0.55 }, '-=0.25')
+        .from('.hero-title .line', { yPercent: 115, opacity: 0, stagger: 0.13, duration: 1.05 }, '-=0.25')
+        .from('.hero-description, .hero-actions', { y: 20, opacity: 0, stagger: 0.12, duration: 0.7 }, '-=0.5')
+        .from('.hero-visual', { clipPath: 'inset(12% 0 12% 12% round 220px 0 0 0)', scale: 1.08, duration: 1.25 }, '-=0.9')
+        .from('.hero-stamp', { scale: 0.7, opacity: 0, duration: 0.6 }, '-=0.45')
+
+      gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+        .to('.brand-splash-logo', { opacity: 1, duration: 1.15, ease: 'power2.out' })
+        .to({}, { duration: 1.25 })
+        .to('.brand-splash', {
+          opacity: 0, duration: 1.05, onComplete: () => {
+            const splash = document.querySelector<HTMLElement>('.brand-splash')
+            if (splash) splash.style.display = 'none'
+          }
+        })
+
+      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach(el => gsap.from(el, {
+        y: 54, opacity: 0, duration: 0.95, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 84%', once: true },
+      }))
+      gsap.utils.toArray<HTMLElement>('.parallax-img').forEach(img => gsap.fromTo(img, { yPercent: -7 }, {
+        yPercent: 7, ease: 'none', scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+      }))
+      gsap.to('.story-orbit', { rotation: 18, ease: 'none', scrollTrigger: { trigger: '.story-section', start: 'top bottom', end: 'bottom top', scrub: 1 } })
+
+      if (window.matchMedia('(min-width: 900px)').matches && showcaseRef.current) {
+        const total = gsap.utils.toArray<HTMLElement>('.showcase-card').length
+        gsap.to('.showcase-track', {
+          x: () => -(document.querySelector('.showcase-track')!.scrollWidth - window.innerWidth + 120), ease: 'none',
+          scrollTrigger: {
+            trigger: showcaseRef.current, start: 'top top', end: () => `+=${window.innerHeight * 2.7}`, scrub: 1, pin: true, invalidateOnRefresh: true,
+            onUpdate: self => onCollectionChange(Math.min(total - 1, Math.floor(self.progress * total)))
+          },
+        })
+      }
+
+      // Mobile produce showcase: vertical page scroll drives a horizontal card rail.
+      // The section pins only while the five produce categories travel across the viewport.
+      if (window.matchMedia('(max-width: 899px)').matches && showcaseRef.current) {
+        const section = showcaseRef.current
+        const track = section.querySelector<HTMLElement>('.mobile-collection-list')
+        const cards = track ? Array.from(track.querySelectorAll<HTMLElement>('.mobile-collection')) : []
+        const total = cards.length
+
+        if (track && total > 1) {
+          const getTravel = () => Math.max(0, track.scrollWidth - section.clientWidth)
+          gsap.to(track, {
+            x: () => -getTravel(),
+            ease: 'none',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top top',
+              end: () => `+=${getTravel() * 1.15 + window.innerHeight * 0.35}`,
+              scrub: 0.8,
+              pin: true,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+              onUpdate: self => onCollectionChange(Math.min(total - 1, Math.floor(self.progress * total))),
+            },
+          })
+        }
+      }
+
+      if (lifecycleRef.current && window.matchMedia('(min-width: 900px)').matches) {
+        const scenes = gsap.utils.toArray<HTMLElement>('.life-scene')
+        const photos = gsap.utils.toArray<HTMLElement>('.life-photo')
+        const progressFill = document.querySelector<HTMLElement>('.life-progress-fill')
+        const lifeTimeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: lifecycleRef.current, start: 'top top', end: () => `+=${window.innerHeight * scenes.length * 0.92}`,
+            scrub: 0.8, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
+          }
+        })
+        scenes.forEach((scene, index) => {
+          if (index > 0) {
+            lifeTimeline.to(photos[index - 1], { opacity: 0, scale: 1.035, duration: 0.55 }, index - 0.15)
+            lifeTimeline.fromTo(photos[index], { opacity: 0, scale: 1.09 }, { opacity: 1, scale: 1, duration: 0.7 }, index - 0.15)
+          }
+          lifeTimeline.fromTo(scene.querySelector('.life-copy-inner'), { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, index === 0 ? 0 : index + 0.08)
+          if (index < scenes.length - 1) lifeTimeline.to(scene.querySelector('.life-copy-inner'), { y: -32, opacity: 0, duration: 0.35 }, index + 0.72)
+          lifeTimeline.call(() => {
+            lifecycleRef.current?.setAttribute('data-active-stage', String(index))
+            if (progressFill) progressFill.style.width = `${((index + 1) / scenes.length) * 100}%`
+            document.querySelectorAll('.life-step').forEach((step, stepIndex) => step.classList.toggle('is-active', stepIndex === index))
+          }, [], index + 0.05)
+        })
+      }
+
+      // Mobile lifecycle: scroll markers drive one sticky stage panel.
+      // This is independent from the desktop pinned GSAP timeline above.
+      if (lifecycleRef.current && window.matchMedia('(max-width: 899px)').matches) {
+        const root = lifecycleRef.current
+        const markers = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-marker'))
+        const photos = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-photo'))
+        const copy = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-stage-copy'))
+        const steps = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-step'))
+        const progressFill = root.querySelector<HTMLElement>('.life-mobile-progress-fill')
+        const count = root.querySelector<HTMLElement>('.life-mobile-count')
+        let activeIndex = -1
+        let rafId = 0
+
+        const setActive = (index: number) => {
+          if (index === activeIndex || index < 0 || index >= markers.length) return
+          activeIndex = index
+          photos.forEach((el, i) => el.classList.toggle('is-active', i === index))
+          copy.forEach((el, i) => el.classList.toggle('is-active', i === index))
+          steps.forEach((el, i) => el.classList.toggle('is-active', i === index))
+          if (progressFill) progressFill.style.width = `${((index + 1) / markers.length) * 100}%`
+          if (count) count.textContent = `${String(index + 1).padStart(2, '0')} / ${String(markers.length).padStart(2, '0')}`
+          root.setAttribute('data-active-stage', String(index))
+        }
+
+        const update = () => {
+          rafId = 0
+          const anchor = window.innerHeight * 0.72
+          let next = 0
+          for (let i = 0; i < markers.length; i++) {
+            const rect = markers[i].getBoundingClientRect()
+            if (rect.top <= anchor) next = i
+            else break
+          }
+          setActive(next)
+        }
+        const onScroll = () => {
+          if (!rafId) rafId = window.requestAnimationFrame(update)
+        }
+        setActive(0)
+        window.addEventListener('scroll', onScroll, { passive: true })
+        window.addEventListener('resize', onScroll)
+        onScroll()
+        mobileLifecycleObserver = {
+          disconnect: () => {
+            window.removeEventListener('scroll', onScroll)
+            window.removeEventListener('resize', onScroll)
+            if (rafId) window.cancelAnimationFrame(rafId)
+          }
+        } as IntersectionObserver
+      }
+
+      gsap.fromTo('.closing-leaf.left', { x: -70, rotate: -18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
+      gsap.fromTo('.closing-leaf.right', { x: 70, rotate: 18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
+    })
+
+    return () => {
+      context.revert()
+      mobileLifecycleObserver?.disconnect()
+      if (lenisTick) gsap.ticker.remove(lenisTick)
+      lenis?.destroy()
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill())
+    }
+  }, [showcaseRef, lifecycleRef, onCollectionChange])
+}
