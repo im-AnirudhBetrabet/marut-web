@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://marut.co.in/sitemap.xml

@@ -1,35 +1,71 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#173b32" />
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#173b32" />
-  <meta name="description"
-    content="MARUT — thoughtfully grown microgreens, edible flowers, leafy greens, English vegetables and sprouts." />
+    <title>MARUT | Fresh Microgreens, Edible Flowers &amp; Produce</title>
+    <meta name="description" content="Discover thoughtfully grown microgreens, edible flowers, leafy greens, English vegetables and sprouts from MARUT. Fresh produce for chefs, restaurants and homes." />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://marut.co.in/" />
 
-  <link rel="manifest" href="/site.webmanifest" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MARUT" />
+    <meta property="og:title" content="MARUT | Fresh Microgreens, Edible Flowers &amp; Produce" />
+    <meta property="og:description" content="Thoughtfully grown microgreens, edible flowers, leafy greens, English vegetables and sprouts for chefs, restaurants and homes." />
+    <meta property="og:url" content="https://marut.co.in/" />
+    <meta property="og:image" content="https://marut.co.in/hero.png" />
+    <meta property="og:image:alt" content="Fresh produce from MARUT" />
 
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="MARUT" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MARUT | Fresh Microgreens, Edible Flowers &amp; Produce" />
+    <meta name="twitter:description" content="Thoughtfully grown fresh produce for chefs, restaurants and homes." />
+    <meta name="twitter:image" content="https://marut.co.in/hero.png" />
 
-  <title>MARUT — A world of fresh possibilities</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
-    rel="stylesheet" />
-</head>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="MARUT" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://marut.co.in/#organization",
+            "name": "MARUT",
+            "url": "https://marut.co.in/",
+            "logo": "https://marut.co.in/marut-logo.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://marut.co.in/#website",
+            "url": "https://marut.co.in/",
+            "name": "MARUT",
+            "publisher": { "@id": "https://marut.co.in/#organization" },
+            "inLanguage": "en-IN"
+          }
+        ]
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

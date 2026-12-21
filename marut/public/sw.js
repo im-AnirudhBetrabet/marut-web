@@ -1,18 +1,19 @@
-const CACHE_NAME = 'marut-pwa-v1';
+
+const CACHE_NAME = 'marut-pwa-v2';
 
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/site.webmanifest',
-  '/favicon.ico',
-  '/favicon-16x16.png',
-  '/favicon-32x32.png',
-  '/apple-touch-icon.png',
-  '/android-chrome-192x192.png',
-  '/android-chrome-512x512.png'
+  '/manifest.webmanifest',
+  '/icons/favicon.ico',
+  '/icons/favicon-16x16.png',
+  '/icons/favicon-32x32.png',
+  '/icons/apple-touch-icon.png',
+  '/icons/android-chrome-192x192.png',
+  '/icons/android-chrome-512x512.png',
 ];
 
-// Install: cache the application shell.
+// Install: cache the essential app shell.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -21,7 +22,7 @@ self.addEventListener('install', (event) => {
           try {
             await cache.add(url);
           } catch (error) {
-            console.warn(`Could not cache ${url}:`, error);
+            console.warn(`MARUT PWA: Could not cache ${url}`, error);
           }
         })
       );
@@ -34,65 +35,77 @@ self.addEventListener('install', (event) => {
 // Activate: remove old MARUT caches.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(async (cacheNames) => {
-      await Promise.all(
+    caches.keys().then((cacheNames) =>
+      Promise.all(
         cacheNames
-          .filter((name) => name.startsWith('marut-pwa-') && name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-
-      await self.clients.claim();
-    })
+          .filter(
+            (cacheName) =>
+              cacheName.startsWith('marut-pwa-') &&
+              cacheName !== CACHE_NAME
+          )
+          .map((cacheName) => caches.delete(cacheName))
+      )
+    )
   );
+
+  self.clients.claim();
 });
 
-// Fetch: cache-first for same-origin static assets.
-// API requests and external requests are never cached.
+// Fetch: network-first for navigation, cache-first for static assets.
+// Never cache API requests.
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  const url = new URL(request.url);
 
   if (request.method !== 'GET') return;
 
-  const url = new URL(request.url);
-
+  // Ignore cross-origin requests.
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API responses.
-  if (url.pathname.startsWith('/api/')) return;
+  // Never cache backend/API responses.
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/auth/') ||
+    url.pathname.includes('/rest/v1/')
+  ) {
+    return;
+  }
 
-  // Navigation: network-first, offline fallback to cached app shell.
+  // Navigation requests: network first, cached app shell fallback.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response.ok) {
-            const copy = response.clone();
+            const responseClone = response.clone();
+
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put('/index.html', copy);
+              cache.put('/index.html', responseClone);
             });
           }
+
           return response;
         })
         .catch(async () => {
-          return (
-            await caches.match('/index.html')
-          ) || Response.error();
+          const cachedPage = await caches.match('/index.html');
+          return cachedPage || Response.error();
         })
     );
 
     return;
   }
 
-  // Static assets: cache-first.
+  // Static assets: cache first, then network.
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
 
       return fetch(request).then((response) => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone();
+        if (response.ok) {
+          const responseClone = response.clone();
+
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, copy);
+            cache.put(request, responseClone);
           });
         }
 
