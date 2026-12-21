@@ -9,14 +9,14 @@ type Options = {
   showcaseRef: React.RefObject<HTMLElement | null>
   lifecycleRef: React.RefObject<HTMLElement | null>
   onCollectionChange: (index: number) => void
+  lifecycleKey: string
 }
 
-export function useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange }: Options) {
+export function useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange, lifecycleKey }: Options) {
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let lenis: Lenis | undefined
     let lenisTick: ((time: number) => void) | undefined
-    let mobileLifecycleObserver: IntersectionObserver | undefined
 
     if (!reduceMotion) {
       lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
@@ -93,35 +93,59 @@ export function useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChang
         }
       }
 
-      if (lifecycleRef.current && window.matchMedia('(min-width: 900px)').matches) {
-        const scenes = gsap.utils.toArray<HTMLElement>('.life-scene')
-        const photos = gsap.utils.toArray<HTMLElement>('.life-photo')
-        const progressFill = document.querySelector<HTMLElement>('.life-progress-fill')
-        const lifeTimeline = gsap.timeline({
+      gsap.fromTo('.closing-leaf.left', { x: -70, rotate: -18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
+      gsap.fromTo('.closing-leaf.right', { x: 70, rotate: 18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
+    })
+
+    return () => {
+      context.revert()
+      if (lenisTick) gsap.ticker.remove(lenisTick)
+      lenis?.destroy()
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill())
+    }
+  }, [showcaseRef, lifecycleRef, onCollectionChange])
+
+  // Rebuild only the lifecycle animation when the selected growing journey changes.
+  // The rest of the homepage animations remain untouched.
+  useEffect(() => {
+    const root = lifecycleRef.current
+    if (!root) return
+
+    const isDesktop = window.matchMedia('(min-width: 900px)').matches
+    let cleanupMobile: (() => void) | undefined
+    const context = gsap.context(() => {
+      if (isDesktop) {
+        const scenes = gsap.utils.toArray<HTMLElement>('.life-scene', root)
+        const photos = gsap.utils.toArray<HTMLElement>('.life-photo', root)
+        const progressFill = root.querySelector<HTMLElement>('.life-progress-fill')
+        if (!scenes.length) return
+
+        const timeline = gsap.timeline({
           scrollTrigger: {
-            trigger: lifecycleRef.current, start: 'top top', end: () => `+=${window.innerHeight * scenes.length * 0.92}`,
-            scrub: 0.8, pin: true, anticipatePin: 1, invalidateOnRefresh: true,
-          }
+            trigger: root,
+            start: 'top top',
+            end: () => `+=${window.innerHeight * scenes.length * 0.92}`,
+            scrub: 0.8,
+            pin: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          },
         })
+
         scenes.forEach((scene, index) => {
           if (index > 0) {
-            lifeTimeline.to(photos[index - 1], { opacity: 0, scale: 1.035, duration: 0.55 }, index - 0.15)
-            lifeTimeline.fromTo(photos[index], { opacity: 0, scale: 1.09 }, { opacity: 1, scale: 1, duration: 0.7 }, index - 0.15)
+            timeline.to(photos[index - 1], { opacity: 0, scale: 1.035, duration: 0.55 }, index - 0.15)
+            timeline.fromTo(photos[index], { opacity: 0, scale: 1.09 }, { opacity: 1, scale: 1, duration: 0.7 }, index - 0.15)
           }
-          lifeTimeline.fromTo(scene.querySelector('.life-copy-inner'), { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, index === 0 ? 0 : index + 0.08)
-          if (index < scenes.length - 1) lifeTimeline.to(scene.querySelector('.life-copy-inner'), { y: -32, opacity: 0, duration: 0.35 }, index + 0.72)
-          lifeTimeline.call(() => {
-            lifecycleRef.current?.setAttribute('data-active-stage', String(index))
+          timeline.fromTo(scene.querySelector('.life-copy-inner'), { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45 }, index === 0 ? 0 : index + 0.08)
+          if (index < scenes.length - 1) timeline.to(scene.querySelector('.life-copy-inner'), { y: -32, opacity: 0, duration: 0.35 }, index + 0.72)
+          timeline.call(() => {
+            root.setAttribute('data-active-stage', String(index))
             if (progressFill) progressFill.style.width = `${((index + 1) / scenes.length) * 100}%`
-            document.querySelectorAll('.life-step').forEach((step, stepIndex) => step.classList.toggle('is-active', stepIndex === index))
+            root.querySelectorAll('.life-step').forEach((step, stepIndex) => step.classList.toggle('is-active', stepIndex === index))
           }, [], index + 0.05)
         })
-      }
-
-      // Mobile lifecycle: scroll markers drive one sticky stage panel.
-      // This is independent from the desktop pinned GSAP timeline above.
-      if (lifecycleRef.current && window.matchMedia('(max-width: 899px)').matches) {
-        const root = lifecycleRef.current
+      } else {
         const markers = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-marker'))
         const photos = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-photo'))
         const copy = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-stage-copy'))
@@ -141,44 +165,34 @@ export function useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChang
           if (count) count.textContent = `${String(index + 1).padStart(2, '0')} / ${String(markers.length).padStart(2, '0')}`
           root.setAttribute('data-active-stage', String(index))
         }
-
         const update = () => {
           rafId = 0
           const anchor = window.innerHeight * 0.72
           let next = 0
           for (let i = 0; i < markers.length; i++) {
-            const rect = markers[i].getBoundingClientRect()
-            if (rect.top <= anchor) next = i
+            if (markers[i].getBoundingClientRect().top <= anchor) next = i
             else break
           }
           setActive(next)
         }
-        const onScroll = () => {
-          if (!rafId) rafId = window.requestAnimationFrame(update)
-        }
+        const onScroll = () => { if (!rafId) rafId = window.requestAnimationFrame(update) }
         setActive(0)
         window.addEventListener('scroll', onScroll, { passive: true })
         window.addEventListener('resize', onScroll)
         onScroll()
-        mobileLifecycleObserver = {
-          disconnect: () => {
-            window.removeEventListener('scroll', onScroll)
-            window.removeEventListener('resize', onScroll)
-            if (rafId) window.cancelAnimationFrame(rafId)
-          }
-        } as IntersectionObserver
+        cleanupMobile = () => {
+          window.removeEventListener('scroll', onScroll)
+          window.removeEventListener('resize', onScroll)
+          if (rafId) window.cancelAnimationFrame(rafId)
+        }
       }
-
-      gsap.fromTo('.closing-leaf.left', { x: -70, rotate: -18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
-      gsap.fromTo('.closing-leaf.right', { x: 70, rotate: 18 }, { x: 0, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'center center', scrub: 1 } })
-    })
+    }, root)
 
     return () => {
+      cleanupMobile?.()
       context.revert()
-      mobileLifecycleObserver?.disconnect()
-      if (lenisTick) gsap.ticker.remove(lenisTick)
-      lenis?.destroy()
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill())
+      ScrollTrigger.refresh()
     }
-  }, [showcaseRef, lifecycleRef, onCollectionChange])
+  }, [lifecycleRef, lifecycleKey])
+
 }

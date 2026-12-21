@@ -719,6 +719,59 @@ h2 em {
   padding-top: 20px
 }
 
+.life-selector-label {
+  display: block;
+  margin-top: 27px;
+  margin-bottom: 9px;
+  color: #d3dfc9;
+  font-size: 8px;
+  letter-spacing: 1.6px;
+}
+
+.life-select-wrap {
+  position: relative;
+  width: min(100%, 330px);
+}
+
+.life-select-wrap select {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 42px 0 15px;
+  border: 1px solid rgba(255, 255, 255, .42);
+  border-radius: 2px;
+  background: rgba(15, 30, 20, .42);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.life-select-wrap select option {
+  color: #203326;
+  background: #f3f1e8;
+}
+
+.life-select-wrap svg {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #d3dfc9;
+}
+
+.life-mobile-scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 23px;
+  color: #d4dfc9;
+  font-size: 7px;
+  letter-spacing: 1.3px;
+}
+
 .life-intro .eyebrow {
   color: #d3dfc9
 }

@@ -13,11 +13,12 @@ import { useHomeAnimations } from './hooks/useHomeAnimations'
 
 function App() {
   const [activeCollection, setActiveCollection] = useState(0)
+  const [activeLifecycle, setActiveLifecycle] = useState('microgreens')
   const showcaseRef = useRef<HTMLElement>(null)
   const lifecycleRef = useRef<HTMLElement>(null)
   const handleCollectionChange = useCallback((index: number) => setActiveCollection(index), [])
 
-  useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange: handleCollectionChange })
+  useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange: handleCollectionChange, lifecycleKey: activeLifecycle })
 
   return <>
     <BrandSplash />
@@ -27,7 +28,7 @@ function App() {
       <StorySection />
       <CollectionsSection sectionRef={showcaseRef} activeCollection={activeCollection} />
       <ProductCatalogueSection />
-      <LifecycleSection sectionRef={lifecycleRef} />
+      <LifecycleSection sectionRef={lifecycleRef} onJourneyChange={setActiveLifecycle} />
       <AudienceSection />
       <ClosingSection />
     </main>

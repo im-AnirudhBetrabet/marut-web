@@ -100,6 +100,65 @@ export const lifecycleStages = [
 ]
 
 
+export type LifecycleJourneyId = 'microgreens' | 'leafy-greens' | 'sprouts'
+
+export type LifecycleStage = {
+  no: string
+  title: string
+  name: string
+  description: string
+  detail: string
+  image: string
+}
+
+export type LifecycleJourney = {
+  id: LifecycleJourneyId
+  label: string
+  description: string
+  stages: LifecycleStage[]
+}
+
+// The new journeys reuse their existing category image until dedicated
+// lifecycle photography is supplied. Replace these image paths stage-by-stage later.
+const leafyPlaceholder = '/products/leafy-greens.png'
+const sproutsPlaceholder = '/products/sprouts.png'
+
+export const lifecycleJourneys: LifecycleJourney[] = [
+  {
+    id: 'microgreens',
+    label: 'Microgreens',
+    description: 'Follow the journey of our microgreens — from the first seed to the moment they reach your kitchen.',
+    stages: lifecycleStages,
+  },
+  {
+    id: 'leafy-greens',
+    label: 'Hydroponic leafy greens',
+    description: 'Discover how our leafy greens grow in a carefully managed hydroponic environment, from young seedlings to fresh harvest.',
+    stages: [
+      { no: '01', title: 'A strong beginning', name: 'Seedling preparation', description: 'Selected seeds are placed into suitable growing media and given the moisture and care they need to begin developing.', detail: 'SEED SELECTION · GROWING MEDIA · MOISTURE', image: '/hydroponics-story/hyrdroponics-seed_preparation.png' },
+      { no: '02', title: 'The first leaves', name: 'Nursery growth', description: 'Young seedlings develop in the nursery while their early growth and root development are monitored.', detail: 'NURSERY CARE · ROOT DEVELOPMENT · MONITORING', image: '/hydroponics-story/hydroponics-nursery.png' },
+      { no: '03', title: 'Into the system', name: 'Transplanting', description: 'Healthy seedlings are carefully transferred into the hydroponic growing channels with enough room to develop.', detail: 'SEEDLING SELECTION · TRANSPLANTING · SPACING', image: '/hydroponics-story/hydroponics-transplant.png' },
+      { no: '04', title: 'Growing with precision', name: 'Hydroponic growth', description: 'Plants grow with access to circulating nutrient solution, light and airflow while key growing conditions are monitored.', detail: 'NUTRIENT SOLUTION · LIGHT · WATER QUALITY', image: '/hydroponics-story/hydroponics-cultivation.png' },
+      { no: '05', title: 'At the right stage', name: 'Harvest', description: 'Leafy greens are harvested at the appropriate stage and handled carefully to preserve their freshness and texture.', detail: 'MATURITY CHECK · HARVEST · GENTLE HANDLING', image: '/hydroponics-story/hydroponics-cultivation.png' },
+      { no: '06', title: 'Fresh from the farm', name: 'Packing & delivery', description: 'The harvest is checked, packed in suitable food-safe packaging and prepared for delivery.', detail: 'QUALITY CHECK · PACKING · DISPATCH', image: '/hydroponics-story/hydroponics-packing.png' },
+    ],
+  },
+  {
+    id: 'sprouts',
+    label: 'Sprouts',
+    description: 'Follow the simple, careful process that turns selected seeds into fresh, ready-to-enjoy sprouts.',
+    stages: [
+      { no: '01', title: 'Choosing well', name: 'Seed selection', description: 'Suitable seeds are selected and checked before the sprouting process begins.', detail: 'SEED SELECTION · VISUAL INSPECTION', image: '/sprouts-story/sprouts-sorting.png' },
+      { no: '02', title: 'Preparing the seeds', name: 'Washing & soaking', description: 'Seeds are washed and soaked in clean water to prepare them for germination.', detail: 'WASHING · CLEAN WATER · SOAKING', image: '/sprouts-story/sprouts-washing.png' },
+      { no: '03', title: 'The start of growth', name: 'Draining', description: 'After soaking, excess water is drained so the seeds remain moist while allowing appropriate airflow.', detail: 'DRAINING · MOISTURE · AIRFLOW', image: '/sprouts-story/sprouts-draining.png' },
+      { no: '04', title: 'A fresh transformation', name: 'Germination', description: 'The seeds are kept under controlled, hygienic conditions and monitored as the first shoots emerge.', detail: 'GERMINATION · RINSING · HYGIENE CHECKS', image: '/sprouts-story/sprouts-germination.png' },
+      { no: '05', title: 'Checked with care', name: 'Quality inspection', description: 'The sprouts are inspected for freshness and consistency before they are prepared for packing.', detail: 'FRESHNESS · CONSISTENCY · QUALITY CHECK', image: '/sprouts-story/sprouts-inspection.png' },
+      { no: '06', title: 'Ready to enjoy', name: 'Packing & delivery', description: 'Fresh sprouts are packed in suitable food-safe containers and prepared for a timely journey to the customer.', detail: 'PORTIONING · PACKING · DISPATCH', image: '/sprouts-story/sprouts-packing.png' },
+    ],
+  },
+]
+
+
 export type CatalogueCategory = 'Microgreens' | 'Sprouts' | 'Edible flowers' | 'Leafy greens' | 'English vegetables'
 export type ProductItem = {
   id: string
@@ -117,95 +176,4 @@ export const catalogueCategories: CatalogueCategory[] = [
   'Edible flowers',
   'Leafy greens',
   'English vegetables',
-]
-
-export const catalogueProducts: ProductItem[] = [
-  {
-    id: 'pak-choi-microgreens',
-    name: 'Pak Choi Microgreens',
-    category: 'Microgreens',
-    description: 'Mild, crisp and refreshing, with a delicate green flavour.',
-    image: images.micro,
-    packSizes: ['50 g', '100 g', '250 g', '500 g'],
-  },
-  {
-    id: 'pink-radish-microgreens',
-    name: 'Pink Radish Microgreens',
-    category: 'Microgreens',
-    description: 'Vibrant stems with a lively, peppery radish character.',
-    image: images.micro,
-    packSizes: ['50 g', '100 g', '250 g', '500 g'],
-  },
-  {
-    id: 'purple-radish-microgreens',
-    name: 'Purple Radish Microgreens',
-    category: 'Microgreens',
-    description: 'Distinctive colour with a pleasantly bold radish bite.',
-    image: images.micro,
-    packSizes: ['50 g', '100 g', '250 g', '500 g'],
-  },
-  {
-    id: 'broccoli-microgreens',
-    name: 'Broccoli Microgreens',
-    category: 'Microgreens',
-    description: 'Tender green shoots with a mild, earthy flavour.',
-    image: images.micro,
-    packSizes: ['50 g', '100 g', '250 g', '500 g'],
-  },
-  {
-    id: 'green-moong-sprouts',
-    name: 'Green Moong Sprouts',
-    category: 'Sprouts',
-    description: 'Fresh, crisp sprouts for salads, bowls and everyday meals.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'black-channa-sprouts',
-    name: 'Black Channa Sprouts',
-    category: 'Sprouts',
-    description: 'Hearty, nutty sprouts with a satisfying bite.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'horsegram-sprouts',
-    name: 'Horsegram Sprouts',
-    category: 'Sprouts',
-    description: 'Earthy, robust sprouts for wholesome preparations.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'black-eyed-pea-sprouts',
-    name: 'Black-Eyed Pea Sprouts',
-    category: 'Sprouts',
-    description: 'Tender, mild sprouts with a soft, creamy texture.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'green-pea-sprouts',
-    name: 'Green Pea Sprouts',
-    category: 'Sprouts',
-    description: 'Sweet, fresh-tasting sprouts with a delicate crunch.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'fenugreek-sprouts',
-    name: 'Fenugreek Sprouts',
-    category: 'Sprouts',
-    description: 'Distinctive sprouts with a gently bitter, aromatic note.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
-  {
-    id: 'mixed-sprouts',
-    name: 'Mixed Sprouts',
-    category: 'Sprouts',
-    description: 'A balanced mix of fresh sprouts for versatile everyday use.',
-    image: images.sprouts,
-    packSizes: ['50 g', '100 g', '200 g', '500 g'],
-  },
 ]
