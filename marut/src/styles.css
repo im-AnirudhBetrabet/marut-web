@@ -2937,3 +2937,66 @@ h2 em {
     padding: 25px 22px 32px
   }
 }
+
+
+/* MARUT — Compact two-column mobile product catalogue */
+
+@media (max-width: 560px) {
+  .catalogue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .catalogue-product-card {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    border-radius: 4px;
+  }
+
+  .catalogue-product-image {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+  }
+
+  .catalogue-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Product name stays on the image */
+  .catalogue-product-name-overlay {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 38px !important;
+    font-size: clamp(14px, 3.8vw, 17px) !important;
+    line-height: 1.12 !important;
+  }
+
+  .catalogue-product-index {
+    left: 10px;
+    top: 10px;
+    font-size: 6px;
+  }
+
+  .catalogue-stock {
+    right: 8px;
+    bottom: 8px;
+    padding: 5px 6px;
+    font-size: 6px;
+  }
+
+  .catalogue-view-product {
+    left: 9px;
+    bottom: 10px;
+    font-size: 6px;
+  }
+
+  /* Avoid repeating product information below the image */
+  .catalogue-product-body {
+    display: none;
+  }
+}
