@@ -6,6 +6,7 @@ import { HeroSection } from './components/sections/HeroSection'
 import { StorySection } from './components/sections/StorySection'
 import { CollectionsSection } from './components/sections/CollectionsSection'
 import { ProductCatalogueSection } from './components/sections/ProductCatalogueSection'
+import { SubscriptionSection } from './components/sections/SubscriptionSection'
 import { LifecycleSection } from './components/sections/LifecycleSection'
 import { AudienceSection } from './components/sections/AudienceSection'
 import { ClosingSection } from './components/sections/ClosingSection'
@@ -16,9 +17,10 @@ function App() {
   const [activeLifecycle, setActiveLifecycle] = useState('microgreens')
   const showcaseRef = useRef<HTMLElement>(null)
   const lifecycleRef = useRef<HTMLElement>(null)
+  const subscriptionRef = useRef<HTMLElement>(null)
   const handleCollectionChange = useCallback((index: number) => setActiveCollection(index), [])
 
-  useHomeAnimations({ showcaseRef, lifecycleRef, onCollectionChange: handleCollectionChange, lifecycleKey: activeLifecycle })
+  useHomeAnimations({ showcaseRef, lifecycleRef, subscriptionRef, onCollectionChange: handleCollectionChange, lifecycleKey: activeLifecycle })
 
   return <>
     <BrandSplash />
@@ -28,6 +30,7 @@ function App() {
       <StorySection />
       <CollectionsSection sectionRef={showcaseRef} activeCollection={activeCollection} />
       <ProductCatalogueSection />
+      <SubscriptionSection sectionRef={subscriptionRef} />
       <LifecycleSection sectionRef={lifecycleRef} onJourneyChange={setActiveLifecycle} />
       <AudienceSection />
       <ClosingSection />

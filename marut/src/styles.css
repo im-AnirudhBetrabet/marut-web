@@ -1446,7 +1446,7 @@ h2 em {
 
   .audiences {
     grid-template-columns: 1fr;
-    padding-top: 0
+    padding-top: 20px;
   }
 
   .audience-card {

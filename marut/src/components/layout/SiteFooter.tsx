@@ -3,6 +3,7 @@ import { Instagram, Mail, MessageCircle } from 'lucide-react';
 const WHATSAPP_NUMBER  = '918296102009'
 const WHATSAPP_DISPLAY = '+91 82961 02009'
 const CONTACT_EMAIL    = 'info@marut.co.in'
+const INSTAGRAM_HANDLE = '@marut_farms'
 
 export function SiteFooter() {
   return (
@@ -22,8 +23,16 @@ export function SiteFooter() {
         </div>
 
         <div className="footer-contact-links" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <a className="social-link" href="#contact" aria-label="Instagram" title="Instagram">
-            <Instagram size={18} />
+          <a
+            href={`https://www.instagram.com/marut_farms`}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Instagram ${INSTAGRAM_HANDLE}`}
+            title={`Instagram ${INSTAGRAM_HANDLE}`}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10 }}
+          >
+            <Instagram size={17} />
+            <span>{INSTAGRAM_HANDLE}</span>
           </a>
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
