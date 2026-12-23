@@ -37,6 +37,31 @@ export function useHomeAnimations({
   const onCollectionChangeRef = useRef(onCollectionChange)
   onCollectionChangeRef.current = onCollectionChange
 
+  // The catalogue is data-driven and its height can change after the
+  // ScrollTriggers below have been created (for example, when Supabase
+  // products load or the visible grid changes from two to three rows).
+  // Re-measure all pinned sections whenever that section's actual height changes.
+  useEffect(() => {
+    const catalogue = document.querySelector<HTMLElement>('.product-catalogue')
+    if (!catalogue || typeof ResizeObserver === 'undefined') return
+
+    let previousHeight = Math.round(catalogue.getBoundingClientRect().height)
+    const observer = new ResizeObserver(entries => {
+      const entry = entries[0]
+      if (!entry) return
+
+      const nextHeight = Math.round(entry.contentRect.height)
+      if (nextHeight === previousHeight) return
+
+      previousHeight = nextHeight
+      scheduleScrollTriggerRefresh()
+    })
+
+    observer.observe(catalogue)
+
+    return () => observer.disconnect()
+  }, [])
+
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let showcaseMedia: ReturnType<typeof gsap.matchMedia> | undefined
