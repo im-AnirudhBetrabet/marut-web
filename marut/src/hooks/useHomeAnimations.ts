@@ -1,10 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 
 gsap.registerPlugin(ScrollTrigger)
-ScrollTrigger.config({ ignoreMobileResize: true })
 
 // All pinned sections must be measured together. Independent refreshes from the
 // subscription and lifecycle effects can otherwise recalculate pin offsets
@@ -33,18 +32,14 @@ export function useHomeAnimations({
   onCollectionChange,
   lifecycleKey,
 }: Options) {
+  // Keep the latest callback without rebuilding every ScrollTrigger when its
+  // parent creates a new function reference during an unrelated render.
+  const onCollectionChangeRef = useRef(onCollectionChange)
+  onCollectionChangeRef.current = onCollectionChange
+
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let lenis: Lenis | undefined
-    let lenisTick: ((time: number) => void) | undefined
-
-    if (!reduceMotion) {
-      lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
-      lenis.on('scroll', ScrollTrigger.update)
-      lenisTick = (time: number) => lenis?.raf(time * 1000)
-      gsap.ticker.add(lenisTick)
-      gsap.ticker.lagSmoothing(0)
-    }
+    let showcaseMedia: ReturnType<typeof gsap.matchMedia> | undefined
 
     const context = gsap.context(() => {
       if (reduceMotion) return
@@ -109,53 +104,81 @@ export function useHomeAnimations({
         },
       })
 
-      if (window.matchMedia('(min-width: 900px)').matches && showcaseRef.current) {
-        const total = gsap.utils.toArray<HTMLElement>('.showcase-card').length
-        const track = showcaseRef.current.querySelector<HTMLElement>('.showcase-track')
-        if (track && total > 0) {
-          gsap.to(track, {
-            x: () => -(track.scrollWidth - window.innerWidth + 120),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: showcaseRef.current,
-              start: 'top top',
-              end: () => `+=${window.innerHeight * 2.7}`,
-              scrub: 1,
-              pin: true,
-              pinSpacing: true,
-              refreshPriority: 30,
-              invalidateOnRefresh: true,
-              onUpdate: self => onCollectionChange(Math.min(total - 1, Math.floor(self.progress * total))),
-            },
-          })
-        }
-      }
-
-      if (window.matchMedia('(max-width: 899px)').matches && showcaseRef.current) {
+      if (showcaseRef.current) {
         const section = showcaseRef.current
-        const track = section.querySelector<HTMLElement>('.mobile-collection-list')
-        const cards = track ? Array.from(track.querySelectorAll<HTMLElement>('.mobile-collection')) : []
-        const total = cards.length
+        showcaseMedia = gsap.matchMedia(section)
 
-        if (track && total > 1) {
-          const getTravel = () => Math.max(0, track.scrollWidth - section.clientWidth)
-          gsap.to(track, {
-            x: () => -getTravel(),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top top',
-              end: () => `+=${getTravel() * 1.15 + window.innerHeight * 0.35}`,
-              scrub: 0.8,
-              pin: true,
-              pinSpacing: true,
-              refreshPriority: 30,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: self => onCollectionChange(Math.min(total - 1, Math.floor(self.progress * total))),
-            },
-          })
-        }
+        showcaseMedia.add(
+          {
+            desktop: '(min-width: 900px)',
+            mobile: '(max-width: 899px)',
+            reduceMotion: '(prefers-reduced-motion: reduce)',
+          },
+          conditions => {
+            if (conditions.conditions?.reduceMotion) return
+
+            if (conditions.conditions?.desktop) {
+              const track = section.querySelector<HTMLElement>('.showcase-track')
+              const cards = track
+                ? Array.from(track.querySelectorAll<HTMLElement>('.showcase-card'))
+                : []
+              const total = cards.length
+              if (!track || total < 2) return
+
+              const getTravel = () => Math.max(0, track.scrollWidth - window.innerWidth + 120)
+              gsap.to(track, {
+                x: () => -getTravel(),
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: section,
+                  start: 'top top',
+                  end: () => `+=${Math.max(getTravel(), window.innerHeight) * 1.05}`,
+                  scrub: 0.8,
+                  pin: true,
+                  pinSpacing: true,
+                  refreshPriority: 30,
+                  anticipatePin: 1,
+                  invalidateOnRefresh: true,
+                  onUpdate: self => {
+                    const index = Math.min(total - 1, Math.round(self.progress * (total - 1)))
+                    onCollectionChangeRef.current(index)
+                  },
+                },
+              })
+              return
+            }
+
+            if (conditions.conditions?.mobile) {
+              const track = section.querySelector<HTMLElement>('.mobile-collection-list')
+              const cards = track
+                ? Array.from(track.querySelectorAll<HTMLElement>('.mobile-collection'))
+                : []
+              const total = cards.length
+              if (!track || total < 2) return
+
+              const getTravel = () => Math.max(0, track.scrollWidth - section.clientWidth)
+              gsap.to(track, {
+                x: () => -getTravel(),
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: section,
+                  start: 'top top',
+                  end: () => `+=${Math.max(getTravel(), window.innerHeight * 0.8)}`,
+                  scrub: 0.7,
+                  pin: true,
+                  pinSpacing: true,
+                  refreshPriority: 30,
+                  anticipatePin: 1,
+                  invalidateOnRefresh: true,
+                  onUpdate: self => {
+                    const index = Math.min(total - 1, Math.round(self.progress * (total - 1)))
+                    onCollectionChangeRef.current(index)
+                  },
+                },
+              })
+            }
+          },
+        )
       }
 
       gsap.fromTo(
@@ -183,18 +206,52 @@ export function useHomeAnimations({
     scheduleScrollTriggerRefresh()
 
     return () => {
+      showcaseMedia?.revert()
       context.revert()
-      if (lenisTick) gsap.ticker.remove(lenisTick)
-      lenis?.destroy()
     }
-  }, [showcaseRef, subscriptionRef, onCollectionChange])
+  }, [showcaseRef, subscriptionRef])
 
-  // Scroll-driven subscription dial: one pinned cycle, shared desktop/mobile behaviour.
+  // Lenis is intentionally desktop-only. Native touch scrolling on mobile keeps
+  // CSS sticky sections and ScrollTrigger's mobile measurements predictable.
+  useEffect(() => {
+    const media = gsap.matchMedia()
+
+    media.add(
+      {
+        desktop: '(min-width: 900px)',
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      context => {
+        if (!context.conditions?.desktop || context.conditions?.reduceMotion) return
+
+        const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 })
+        const onLenisScroll = () => ScrollTrigger.update()
+        const onGsapTick = (time: number) => lenis.raf(time * 1000)
+
+        lenis.on('scroll', onLenisScroll)
+        gsap.ticker.add(onGsapTick)
+        gsap.ticker.lagSmoothing(0)
+
+        scheduleScrollTriggerRefresh()
+
+        return () => {
+          gsap.ticker.remove(onGsapTick)
+          lenis.off('scroll', onLenisScroll)
+          lenis.destroy()
+        }
+      },
+    )
+
+    return () => media.revert()
+  }, [])
+
+  // Scroll-driven subscription dial.
+  // Desktop keeps the pinned storytelling sequence. Mobile follows natural
+  // document scrolling so touch users are never held inside a tall pinned panel.
   useEffect(() => {
     const root = subscriptionRef.current
     if (!root) return
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const rotor = root.querySelector<HTMLElement>('[data-subscription-rotor]')
     const progress = root.querySelector<SVGCircleElement>('[data-subscription-progress]')
     const copies = Array.from(root.querySelectorAll<HTMLElement>('[data-subscription-copy]'))
@@ -206,16 +263,19 @@ export function useHomeAnimations({
 
     const circumference = 2 * Math.PI * 232
     progress.style.strokeDasharray = `${circumference}`
-    progress.style.strokeDashoffset = `${circumference}`
 
     let lastStage = -1
-
     const setDialAngles = (deg: number) => {
       rotor.style.setProperty('--dial-angle', `${deg}deg`)
       rotor.style.setProperty('--counter-angle', `${-deg}deg`)
     }
 
-    const setStage = (index: number) => {
+    const setProgress = (value: number) => {
+      const normalized = Math.max(0, Math.min(1, value))
+      const index = Math.min(3, Math.floor(normalized * 4))
+      progress.style.strokeDashoffset = `${circumference * (1 - normalized)}`
+      setDialAngles(-270 * normalized)
+
       if (index === lastStage) return
       lastStage = index
       root.setAttribute('data-active-stage', String(index))
@@ -226,67 +286,90 @@ export function useHomeAnimations({
       if (progressLine) progressLine.style.width = `${((index + 1) / 4) * 100}%`
     }
 
-    setDialAngles(0)
-    setStage(0)
+    setProgress(0)
 
-    if (reduceMotion) return
+    const media = gsap.matchMedia(root)
+    media.add(
+      {
+        desktop: '(min-width: 900px)',
+        mobile: '(max-width: 899px)',
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      context => {
+        if (context.conditions?.reduceMotion) {
+          setProgress(0)
+          return
+        }
 
-    const dialState = { angle: 0 }
-
-    const ctx = gsap.context(() => {
-      const timeline = gsap.timeline({
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: () => `+=${window.innerHeight * 3.2}`,
-          scrub: true,
-          pin: true,
-          pinSpacing: true,
-          refreshPriority: 20,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: self => {
-            const index = Math.min(3, Math.floor(self.progress * 4))
-            setStage(index)
-            progress.style.strokeDashoffset = `${circumference * (1 - self.progress)}`
+        const isDesktop = Boolean(context.conditions?.desktop)
+        const dialState = { progress: 0 }
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: root,
+            // Keep the complete subscription experience in view on every
+            // viewport size until the dial has completed its full rotation.
+            start: 'top top',
+            end: () => `+=${window.innerHeight * (isDesktop ? 3.2 : 2.8)}`,
+            scrub: isDesktop ? true : 0.65,
+            pin: true,
+            pinSpacing: true,
+            refreshPriority: 20,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: self => {
+              // Keep the dial and stage index aligned with the actual scroll progress.
+              if (self.progress === 0) setProgress(0)
+            },
           },
-        },
-      })
+        })
 
-      timeline.to(
-        dialState,
-        {
-          angle: -270,
+        timeline.to(dialState, {
+          progress: 1,
           ease: 'none',
-          duration: 3.2,
-          onUpdate: () => setDialAngles(dialState.angle),
-        },
-        0,
-      )
-    }, root)
+          duration: 1,
+          onUpdate: () => setProgress(dialState.progress),
+        })
+
+        return () => setProgress(0)
+      },
+      root,
+    )
 
     scheduleScrollTriggerRefresh()
 
     return () => {
-      setDialAngles(0)
-      ctx.revert()
+      media.revert()
+      setProgress(0)
     }
   }, [subscriptionRef])
 
-  // Rebuild only the lifecycle animation when the selected growing journey changes.
+  // Lifecycle: use GSAP pinning on desktop and native sticky scrolling on mobile.
+  // matchMedia rebuilds the correct implementation after orientation/breakpoint changes.
   useEffect(() => {
     const root = lifecycleRef.current
     if (!root) return
 
-    const isDesktop = window.matchMedia('(min-width: 900px)').matches
-    let cleanupMobile: (() => void) | undefined
+    const media = gsap.matchMedia(root)
 
-    const context = gsap.context(() => {
-      if (isDesktop) {
+    media.add(
+      {
+        desktop: '(min-width: 900px)',
+        reduceMotion: '(prefers-reduced-motion: reduce)',
+      },
+      context => {
+        if (!context.conditions?.desktop) return
+
         const scenes = gsap.utils.toArray<HTMLElement>('.life-scene', root)
         const photos = gsap.utils.toArray<HTMLElement>('.life-photo', root)
         const progressFill = root.querySelector<HTMLElement>('.life-progress-fill')
         if (!scenes.length) return
+        if (context.conditions?.reduceMotion) {
+          gsap.set(photos, { opacity: 0, scale: 1 })
+          gsap.set(photos[0], { opacity: 1 })
+          gsap.set(scenes.map(scene => scene.querySelector('.life-copy-inner')), { clearProps: 'all' })
+          root.setAttribute('data-active-stage', '0')
+          return
+        }
 
         const timeline = gsap.timeline({
           scrollTrigger: {
@@ -321,70 +404,73 @@ export function useHomeAnimations({
           if (index < scenes.length - 1) {
             timeline.to(scene.querySelector('.life-copy-inner'), { y: -32, opacity: 0, duration: 0.35 }, index + 0.72)
           }
-          timeline.call(
-            () => {
-              root.setAttribute('data-active-stage', String(index))
-              if (progressFill) progressFill.style.width = `${((index + 1) / scenes.length) * 100}%`
-              root.querySelectorAll('.life-step').forEach((step, stepIndex) => step.classList.toggle('is-active', stepIndex === index))
-            },
-            [],
-            index + 0.05,
-          )
+          timeline.call(() => {
+            root.setAttribute('data-active-stage', String(index))
+            if (progressFill) progressFill.style.width = `${((index + 1) / scenes.length) * 100}%`
+            root.querySelectorAll('.life-step').forEach((step, stepIndex) => step.classList.toggle('is-active', stepIndex === index))
+          }, [], index + 0.05)
         })
-      } else {
-        const markers = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-marker'))
-        const photos = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-photo'))
-        const copy = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-stage-copy'))
-        const steps = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-step'))
-        const progressFill = root.querySelector<HTMLElement>('.life-mobile-progress-fill')
-        const count = root.querySelector<HTMLElement>('.life-mobile-count')
-        let activeIndex = -1
-        let rafId = 0
 
-        const setActive = (index: number) => {
-          if (index === activeIndex || index < 0 || index >= markers.length) return
-          activeIndex = index
-          photos.forEach((el, i) => el.classList.toggle('is-active', i === index))
-          copy.forEach((el, i) => el.classList.toggle('is-active', i === index))
-          steps.forEach((el, i) => el.classList.toggle('is-active', i === index))
-          if (progressFill) progressFill.style.width = `${((index + 1) / markers.length) * 100}%`
-          if (count) count.textContent = `${String(index + 1).padStart(2, '0')} / ${String(markers.length).padStart(2, '0')}`
-          root.setAttribute('data-active-stage', String(index))
-        }
+        return () => timeline.kill()
+      },
+    )
 
-        const update = () => {
-          rafId = 0
-          const anchor = window.innerHeight * 0.72
-          let next = 0
-          for (let i = 0; i < markers.length; i++) {
-            if (markers[i].getBoundingClientRect().top <= anchor) next = i
-            else break
-          }
-          setActive(next)
-        }
+    media.add('(max-width: 899px)', () => {
+      const markers = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-marker'))
+      const photos = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-photo'))
+      const copy = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-stage-copy'))
+      const steps = Array.from(root.querySelectorAll<HTMLElement>('.life-mobile-step'))
+      const progressFill = root.querySelector<HTMLElement>('.life-mobile-progress-fill')
+      const count = root.querySelector<HTMLElement>('.life-mobile-count')
+      if (!markers.length) return
 
-        const onScroll = () => {
-          if (!rafId) rafId = window.requestAnimationFrame(update)
-        }
+      let activeIndex = -1
+      let rafId = 0
 
-        setActive(0)
-        window.addEventListener('scroll', onScroll, { passive: true })
-        window.addEventListener('resize', onScroll)
-        onScroll()
-
-        cleanupMobile = () => {
-          window.removeEventListener('scroll', onScroll)
-          window.removeEventListener('resize', onScroll)
-          if (rafId) window.cancelAnimationFrame(rafId)
-        }
+      const setActive = (index: number) => {
+        const safeIndex = Math.max(0, Math.min(markers.length - 1, index))
+        if (safeIndex === activeIndex) return
+        activeIndex = safeIndex
+        photos.forEach((el, i) => el.classList.toggle('is-active', i === safeIndex))
+        copy.forEach((el, i) => el.classList.toggle('is-active', i === safeIndex))
+        steps.forEach((el, i) => el.classList.toggle('is-active', i === safeIndex))
+        if (progressFill) progressFill.style.width = `${((safeIndex + 1) / markers.length) * 100}%`
+        if (count) count.textContent = `${String(safeIndex + 1).padStart(2, '0')} / ${String(markers.length).padStart(2, '0')}`
+        root.setAttribute('data-active-stage', String(safeIndex))
       }
-    }, root)
+
+      const update = () => {
+        rafId = 0
+        // Advance when the next marker reaches the visual centre of the viewport.
+        const anchor = window.innerHeight * 0.5
+        let next = 0
+        markers.forEach((marker, index) => {
+          if (marker.getBoundingClientRect().top <= anchor) next = index
+        })
+        setActive(next)
+      }
+
+      const onScroll = () => {
+        if (!rafId) rafId = window.requestAnimationFrame(update)
+      }
+
+      setActive(0)
+      window.addEventListener('scroll', onScroll, { passive: true })
+      window.addEventListener('resize', onScroll, { passive: true })
+      window.addEventListener('orientationchange', onScroll, { passive: true })
+      window.visualViewport?.addEventListener('resize', onScroll, { passive: true })
+      onScroll()
+
+      return () => {
+        window.removeEventListener('scroll', onScroll)
+        window.removeEventListener('resize', onScroll)
+        window.removeEventListener('orientationchange', onScroll)
+        window.visualViewport?.removeEventListener('resize', onScroll)
+        if (rafId) window.cancelAnimationFrame(rafId)
+      }
+    })
 
     scheduleScrollTriggerRefresh()
-
-    return () => {
-      cleanupMobile?.()
-      context.revert()
-    }
+    return () => media.revert()
   }, [lifecycleRef, lifecycleKey])
 }

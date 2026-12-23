@@ -1972,6 +1972,7 @@ h2 em {
     gap: 14px;
     width: max-content;
     padding: 0 7vw 12px;
+    touch-action: pan-y;
     will-change: transform;
   }
 
